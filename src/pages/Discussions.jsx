@@ -1,98 +1,115 @@
+import { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { discussionsAPI } from '../api/userApi';
+import { useAuth } from '../hooks/useAuth';
 import "./Discussions.css";
-import { Link } from "react-router-dom";
 
 export default function Discussions() {
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+  const [discussions, setDiscussions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState('all');
+
+  useEffect(() => {
+    loadDiscussions();
+  }, [filter]);
+
+  const loadDiscussions = async () => {
+    try {
+      setLoading(true);
+      const params = filter !== 'all' ? { category: filter } : {};
+      const data = await discussionsAPI.getAllDiscussions(params);
+      setDiscussions(data.discussions || []);
+    } catch (error) {
+      console.error('Error loading discussions:', error);
+      setDiscussions([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLike = async (id) => {
+    if (!isAuthenticated) {
+      alert('Please login to like discussions');
+      return;
+    }
+    try {
+      await discussionsAPI.likeDiscussion(id);
+      loadDiscussions();
+    } catch (error) {
+      console.error('Error liking discussion:', error);
+    }
+  };
+
+  if (loading) {
+    return <div style={{padding: '50px', textAlign: 'center'}}>Loading discussions...</div>;
+  }
+
   return (
     <div className="discussion-page">
       <h2>Community Discussions</h2>
       <p>Join the conversation about your favorite movies</p>
 
-      {/* 🔗 Start Discussion Link */}
       <div className="discussion-top-row">
         <div className="filter-buttons">
-          <button>All</button>
-          <button>Trending</button>
-          <button>Spoilers</button>
-          <button>Theories</button>
-          <button>Reviews</button>
+          <button onClick={() => setFilter('all')} className={filter === 'all' ? 'active' : ''}>All</button>
+          <button onClick={() => setFilter('review')} className={filter === 'review' ? 'active' : ''}>Reviews</button>
+          <button onClick={() => setFilter('theory')} className={filter === 'theory' ? 'active' : ''}>Theories</button>
+          <button onClick={() => setFilter('recommendation')} className={filter === 'recommendation' ? 'active' : ''}>Recommendations</button>
         </div>
 
-        <Link to="/start-discussion" style={{ textDecoration: "none" }}>
-          <button className="start-discussion">Start Discussion</button>
-        </Link>
+        {isAuthenticated && (
+          <Link to="/start-discussion" style={{ textDecoration: "none" }}>
+            <button className="start-discussion">Start Discussion</button>
+          </Link>
+        )}
       </div>
 
-      {/* Discussion List */}
       <div className="discussion-list">
+        {discussions.length === 0 ? (
+          <div style={{textAlign: 'center', padding: '50px', color: '#999'}}>
+            <p>No discussions yet. Be the first to start one!</p>
+          </div>
+        ) : (
+          discussions.map(discussion => (
+            <div key={discussion._id} className="discussion-card">
+              <div className="user-info">
+                <div className="avatar">{discussion.author?.username?.charAt(0).toUpperCase()}</div>
+                <div>
+                  <strong>{discussion.author?.username}</strong>
+                  <p style={{ margin: 0, color: "#aaa", fontSize: "0.8rem" }}>
+                    {new Date(discussion.createdAt).toLocaleDateString()}
+                  </p>
+                </div>
+              </div>
 
-        {/* Discussion Card 1 */}
-        <div className="discussion-card">
-          <div className="user-info">
-            <img
-              src="https://i.pravatar.cc/40?img=32"
-              alt="avatar"
-              className="avatar"
-            />
-            <div>
-              <strong>Sarah Chen</strong>
-              <p style={{ margin: 0, color: "#aaa", fontSize: "0.8rem" }}>
-                2 hours ago
+              <span className="movie-tag">{discussion.movieTitle}</span>
+
+              <h3>{discussion.title}</h3>
+              <p className="content">
+                {discussion.content.substring(0, 200)}{discussion.content.length > 200 ? '...' : ''}
               </p>
+
+              <div className="hashtags">
+                {discussion.tags?.map((tag, idx) => (
+                  <span key={idx}>#{tag}</span>
+                ))}
+              </div>
+
+              <div className="actions">
+                <span>💬 {discussion.comments?.length || 0} comments</span>
+                <span 
+                  onClick={() => handleLike(discussion._id)}
+                  style={{cursor: 'pointer'}}
+                >
+                  ❤️ {discussion.likes?.length || 0}
+                </span>
+                <span>👁️ {discussion.viewCount || 0} views</span>
+              </div>
             </div>
-          </div>
-
-          <span className="movie-tag">The Quantum Paradox</span>
-
-          <p className="content">
-            Just finished episode 5! The plot twist with the parallel universes
-            completely blew my mind. What did everyone think about the ending?
-          </p>
-
-          <div className="hashtags">
-            <span>#spoilers</span>
-            <span>#episode5</span>
-            <span>#discussion</span>
-          </div>
-
-          <div className="actions">
-            <span>💬 Reply (8)</span>
-            <span>❤️ 24</span>
-          </div>
-        </div>
-
-        {/* Discussion Card 2 */}
-        <div className="discussion-card">
-          <div className="user-info">
-            <img
-              src="https://i.pravatar.cc/40?img=12"
-              alt="avatar"
-              className="avatar"
-            />
-            <div>
-              <strong>Mike Rodriguez</strong>
-              <p style={{ margin: 0, color: "#aaa", fontSize: "0.8rem" }}>
-                5 hours ago
-              </p>
-            </div>
-          </div>
-
-          <span className="movie-tag">Shadow Warriors</span>
-
-          <p className="content">
-            The cinematography in this film is absolutely stunning! Every frame
-            could be a painting. Highly recommend watching in 4K.
-          </p>
-
-          <div className="hashtags">
-            <span>#cinematography</span>
-            <span>#recommendation</span>
-          </div>
-
-          <div className="actions">
-            <span>💬 Reply (12)</span>
-            <span>❤️ 42</span>
-          </div>
-        </div>
+          ))
+        )}
       </div>
     </div>
   );

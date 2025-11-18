@@ -1,153 +1,278 @@
-import React, { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { friendsAPI, userAPI } from '../api/userApi';
+import { useAuth } from '../hooks/useAuth';
 import './friends.css';
 
 const Friends = () => {
-  const [friendRequests, setFriendRequests] = useState([
-    { id: 1, name: 'John Doe', avatar: '' },
-    { id: 2, name: 'Jane Smith', avatar: '' }
-  ]);
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+  const [friends, setFriends] = useState([]);
+  const [friendRequests, setFriendRequests] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showSearch, setShowSearch] = useState(false);
 
-  const [recentChats, setRecentChats] = useState([
-    { id: 1, name: 'Alice Johnson', avatar: '', lastMessage: 'Hey, how are you?' },
-    { id: 2, name: 'Bob Williams', avatar: '', lastMessage: 'See you tomorrow!' },
-    { id: 3, name: 'Charlie Brown', avatar: '', lastMessage: 'Thanks for the help!' }
-  ]);
+  useEffect(() => {
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+    loadFriends();
+    loadFriendRequests();
+  }, [isAuthenticated]);
 
-  const [friends, setFriends] = useState([
-    { id: 1, name: 'Mike Davis', avatar: '', status: 'online' },
-    { id: 2, name: 'Sarah Wilson', avatar: '', status: 'offline' }
-  ]);
-
-  const handleAcceptRequest = (id) => {
-    const acceptedFriend = friendRequests.find(req => req.id === id);
-    setFriendRequests(friendRequests.filter(req => req.id !== id));
-    setFriends([...friends, { ...acceptedFriend, status: 'online' }]);
-    console.log(`Accepted friend request from user ${id}`);
+  const loadFriends = async () => {
+    try {
+      const data = await friendsAPI.getFriends();
+      setFriends(data);
+    } catch (error) {
+      console.error('Error loading friends:', error);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleRejectRequest = (id) => {
-    setFriendRequests(friendRequests.filter(req => req.id !== id));
-    console.log(`Rejected friend request from user ${id}`);
+  const loadFriendRequests = async () => {
+    try {
+      const data = await friendsAPI.getFriendRequests();
+      setFriendRequests(data);
+    } catch (error) {
+      console.error('Error loading friend requests:', error);
+    }
   };
 
-  const handleOpenChat = (friendId) => {
-    console.log(`Opening chat with friend ${friendId}`);
-    // Navigate to chat page or open chat modal
+  const searchUsers = async () => {
+    if (!searchQuery.trim()) return;
+    try {
+      const data = await userAPI.searchUsers(searchQuery);
+      setSearchResults(data);
+    } catch (error) {
+      console.error('Error searching users:', error);
+    }
   };
 
-  const handleFriendOptions = (friendId) => {
-    console.log(`Opening options for friend ${friendId}`);
-    // Open options menu
+  const sendFriendRequest = async (userId) => {
+    try {
+      await friendsAPI.sendFriendRequest(userId);
+      alert('Friend request sent!');
+      setSearchResults(searchResults.filter(u => u._id !== userId));
+    } catch (error) {
+      alert(error.message || 'Failed to send friend request');
+    }
   };
 
-  const handleAddFriends = () => {
-    console.log('Opening add friends modal');
-    // Open add friends modal or navigate to add friends page
+  const handleAcceptRequest = async (requestId) => {
+    try {
+      await friendsAPI.acceptFriendRequest(requestId);
+      loadFriends();
+      loadFriendRequests();
+    } catch (error) {
+      alert('Failed to accept request');
+    }
   };
 
-  const handleCreateGroupChat = () => {
-    console.log('Creating group chat');
-    // Open group chat creation modal
+  const handleRejectRequest = async (requestId) => {
+    try {
+      await friendsAPI.rejectFriendRequest(requestId);
+      loadFriendRequests();
+    } catch (error) {
+      alert('Failed to reject request');
+    }
   };
+
+  const removeFriend = async (friendId) => {
+    if (!window.confirm('Remove this friend?')) return;
+    try {
+      await friendsAPI.removeFriend(friendId);
+      loadFriends();
+    } catch (error) {
+      alert('Failed to remove friend');
+    }
+  };
+
+  if (loading) {
+    return <div style={{padding: '50px', textAlign: 'center'}}>Loading friends...</div>;
+  }
 
   return (
-    <div className="friends-container">
-      <div className="friends-card">
-        {/* Header Section */}
-        <div className="friends-header-section">
-          <div className="header-content">
-            <h1>Friends and Chat</h1>
-            <p>Manage friend requests and chat with friends</p>
-          </div>
-          <button className="add-friends-btn" onClick={handleAddFriends}>
-            Add Friends
+    <div style={{padding: '20px', maxWidth: '1200px', margin: '0 auto'}}>
+        <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px'}}>
+          <h1>👥 Friends</h1>
+          <button 
+            onClick={() => setShowSearch(!showSearch)}
+            style={{
+              padding: '10px 20px',
+              background: '#6366f1',
+              color: 'white',
+              border: 'none',
+              borderRadius: '5px',
+              cursor: 'pointer'
+            }}
+          >
+            {showSearch ? 'Close Search' : '+ Add Friends'}
           </button>
         </div>
 
-        {/* Friend Requests Section */}
-        <div className="friends-section">
-          <div className="section-header">
-            <h2>Friend Requests:</h2>
-            <p>{friendRequests.length} Pending</p>
-          </div>
-          {friendRequests.length > 0 ? (
-            friendRequests.map(request => (
-              <div key={request.id} className="request-item">
-                <div className="avatar" title={request.name}></div>
-                <div className="request-actions">
-                  <button 
-                    className="action-btn accept-btn" 
-                    onClick={() => handleAcceptRequest(request.id)}
-                    aria-label="Accept friend request"
-                  >
-                    ✓
-                  </button>
-                  <button 
-                    className="action-btn reject-btn" 
-                    onClick={() => handleRejectRequest(request.id)}
-                    aria-label="Reject friend request"
-                  >
-                    ✕
-                  </button>
-                </div>
+        {showSearch && (
+          <div style={{marginBottom: '30px', padding: '20px', background: '#1a1a1a', borderRadius: '10px'}}>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyUp={searchUsers}
+              placeholder="Search users by username..."
+              style={{
+                width: '100%',
+                padding: '10px',
+                background: '#333',
+                color: 'white',
+                border: '1px solid #555',
+                borderRadius: '5px'
+              }}
+            />
+            {searchResults.length > 0 && (
+              <div style={{marginTop: '15px'}}>
+                {searchResults.map(user => (
+                  <div key={user._id} style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    padding: '10px',
+                    background: '#333',
+                    marginBottom: '10px',
+                    borderRadius: '5px'
+                  }}>
+                    <div>
+                      <div>{user.username}</div>
+                      <div style={{fontSize: '12px', color: '#999'}}>{user.email}</div>
+                    </div>
+                    <button 
+                      onClick={() => sendFriendRequest(user._id)}
+                      style={{
+                        padding: '8px 16px',
+                        background: '#6366f1',
+                        color: 'white',
+                        border: 'none',
+                        borderRadius: '5px',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      Add Friend
+                    </button>
+                  </div>
+                ))}
               </div>
-            ))
+            )}
+          </div>
+        )}
+
+        {friendRequests.length > 0 && (
+          <div style={{marginBottom: '30px'}}>
+            <h2>Friend Requests ({friendRequests.length})</h2>
+            <div style={{display: 'grid', gap: '10px'}}>
+              {friendRequests.map(request => (
+                <div key={request._id} style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  padding: '15px',
+                  background: '#1a1a1a',
+                  borderRadius: '10px'
+                }}>
+                  <div>
+                    <div style={{fontWeight: 'bold'}}>{request.from?.username}</div>
+                    <div style={{fontSize: '12px', color: '#999'}}>{request.from?.email}</div>
+                  </div>
+                  <div style={{display: 'flex', gap: '10px'}}>
+                    <button 
+                      onClick={() => handleAcceptRequest(request._id)}
+                      style={{
+                        padding: '8px 16px',
+                        background: '#10b981',
+                        color: 'white',
+                        border: 'none',
+                        borderRadius: '5px',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      Accept
+                    </button>
+                    <button 
+                      onClick={() => handleRejectRequest(request._id)}
+                      style={{
+                        padding: '8px 16px',
+                        background: '#dc2626',
+                        color: 'white',
+                        border: 'none',
+                        borderRadius: '5px',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      Reject
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div>
+          <h2>My Friends ({friends.length})</h2>
+          {loading ? (
+            <p>Loading...</p>
+          ) : friends.length === 0 ? (
+            <p style={{color: '#999', padding: '20px'}}>No friends yet. Search for users to add!</p>
           ) : (
-            <p style={{ color: '#9999cc', fontSize: '14px', padding: '12px 0' }}>
-              No pending friend requests
-            </p>
+            <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '15px'}}>
+              {friends.map(friend => (
+                <div key={friend._id} style={{
+                  padding: '20px',
+                  background: '#1a1a1a',
+                  borderRadius: '10px',
+                  border: '1px solid #333'
+                }}>
+                  <div style={{marginBottom: '15px'}}>
+                    <div style={{
+                      width: '60px',
+                      height: '60px',
+                      borderRadius: '50%',
+                      background: '#6366f1',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: '24px',
+                      fontWeight: 'bold',
+                      margin: '0 auto'
+                    }}>
+                      {friend.username?.charAt(0).toUpperCase()}
+                    </div>
+                  </div>
+                  <div style={{textAlign: 'center'}}>
+                    <div style={{fontWeight: 'bold', marginBottom: '5px'}}>{friend.username}</div>
+                    <div style={{fontSize: '12px', color: '#999', marginBottom: '15px'}}>{friend.email}</div>
+                    <button 
+                      onClick={() => removeFriend(friend._id)}
+                      style={{
+                        width: '100%',
+                        padding: '8px',
+                        background: '#dc2626',
+                        color: 'white',
+                        border: 'none',
+                        borderRadius: '5px',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      Remove Friend
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
           )}
         </div>
-
-        {/* Recent Chats Section */}
-        <div className="friends-section">
-          <div className="section-header">
-            <h2>Recent chats:</h2>
-            <p>{recentChats.length} conversations</p>
-          </div>
-          {recentChats.map(chat => (
-            <div 
-              key={chat.id} 
-              className="chat-item"
-              onClick={() => handleOpenChat(chat.id)}
-            >
-              <div className="avatar" title={chat.name}></div>
-              <div className="chat-icon">💬</div>
-            </div>
-          ))}
-        </div>
-
-        {/* Friends List Section */}
-        <div className="friends-section">
-          <div className="friends-list-header">
-            <h2>Friends:</h2>
-            <button className="create-group-btn" onClick={handleCreateGroupChat}>
-              Create group chat
-            </button>
-          </div>
-          {friends.map(friend => (
-            <div key={friend.id} className="friend-item">
-              <div className="avatar" title={friend.name}></div>
-              <div className="friend-actions">
-                <button 
-                  className="icon-btn" 
-                  onClick={() => handleFriendOptions(friend.id)}
-                  aria-label="Friend options"
-                >
-                  ☰
-                </button>
-                <button 
-                  className="icon-btn" 
-                  onClick={() => handleOpenChat(friend.id)}
-                  aria-label="Open chat"
-                >
-                  💬
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
     </div>
   );
 };
