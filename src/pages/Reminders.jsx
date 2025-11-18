@@ -1,127 +1,258 @@
-import React, { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { remindersAPI, listsAPI } from '../api/userApi';
+import { tmdbAPI, getImageUrl } from '../api/tmdb';
+import { useAuth } from '../hooks/useAuth';
 import './Reminders.css';
 
 const Reminders = () => {
+  const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('Reminders');
+  const [reminders, setReminders] = useState([]);
+  const [upcoming, setUpcoming] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showAddModal, setShowAddModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
 
-  // Sample upcoming releases data
-  const upcomingReleases = [
-    { id: 1, title: 'Dune: Part Three', releaseDate: '2026-12-18', type: 'Movie' },
-    { id: 2, title: 'Avatar 4', releaseDate: '2026-12-18', type: 'Movie' },
-    { id: 3, title: 'Stranger Things S5', releaseDate: '2025-06-15', type: 'Series' },
-  ];
+  useEffect(() => {
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+    loadReminders();
+    loadUpcomingMovies();
+  }, [isAuthenticated]);
 
-  const handleManageNotifications = () => {
-    console.log('Opening notification settings');
-    // Navigate to notification settings or open modal
+  const loadReminders = async () => {
+    try {
+      const data = await remindersAPI.getAllReminders('active');
+      setReminders(data);
+    } catch (error) {
+      console.error('Error loading reminders:', error);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleAddMovie = () => {
-    console.log('Opening add movie modal');
-    // Open add movie modal or navigate
+  const loadUpcomingMovies = async () => {
+    try {
+      const data = await tmdbAPI.getUpcoming();
+      setUpcoming(data.results.slice(0, 10));
+    } catch (error) {
+      console.error('Error loading upcoming movies:', error);
+    }
   };
+
+  const searchMovies = async () => {
+    if (!searchQuery.trim()) return;
+    try {
+      const data = await tmdbAPI.searchMovies(searchQuery);
+      setSearchResults(data.results.slice(0, 5));
+    } catch (error) {
+      console.error('Error searching movies:', error);
+    }
+  };
+
+  const addReminder = async (movie) => {
+    try {
+      await remindersAPI.createReminder({
+        movieId: movie.id,
+        title: movie.title,
+        posterPath: movie.poster_path,
+        releaseDate: movie.release_date,
+        reminderDate: new Date(new Date(movie.release_date).getTime() - 7 * 24 * 60 * 60 * 1000).toISOString(),
+        notificationType: 'app'
+      });
+      alert('Reminder created!');
+      loadReminders();
+      setShowAddModal(false);
+      setSearchResults([]);
+      setSearchQuery('');
+    } catch (error) {
+      alert(error.message || 'Failed to create reminder');
+    }
+  };
+
+  const deleteReminder = async (id) => {
+    if (!window.confirm('Delete this reminder?')) return;
+    try {
+      await remindersAPI.deleteReminder(id);
+      loadReminders();
+    } catch (error) {
+      alert('Failed to delete reminder');
+    }
+  };
+
+  if (loading) {
+    return <div style={{padding: '50px', textAlign: 'center'}}>Loading reminders...</div>;
+  }
 
   return (
-    <div className="reminders-page">
-      {/* Navbar */}
-      <nav className="reminders-navbar">
-        <div className="navbar-left" onClick={() => navigate('/')}>
-          <div className="logo-icon">🎬</div>
-          <div className="logo-text">
-            <h1>MovieTrackr</h1>
-            <p>Track, Discuss & Discover</p>
-          </div>
-        </div>
-        <div className="navbar-right">
-          <button className="nav-icon-btn" onClick={() => navigate('/notifications')}>
-            🔔
-            <span className="notification-dot">3</span>
-          </button>
-          <button className="nav-icon-btn" onClick={() => navigate('/friends')}>
-            👥 Friends
-          </button>
-          <button className="nav-icon-btn" onClick={() => navigate('/profile')}>
-            👤 Profile
-          </button>
-          <button className="add-movie-btn" onClick={handleAddMovie}>
-            ✏️ Add Movie
-          </button>
-        </div>
-      </nav>
-
-      {/* Search Bar */}
-      <div className="search-section">
-        <div className="search-bar">
-          <span className="search-icon">🔍</span>
-          <input 
-            type="text" 
-            placeholder="Search for movies, series, discussions"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="tabs-section">
+    <div style={{padding: '20px', maxWidth: '1200px', margin: '0 auto'}}>
+      <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px'}}>
+        <h1>🔔 Movie Reminders</h1>
         <button 
-          className={`tab ${activeTab === 'My Movies' ? 'active' : ''}`}
-          onClick={() => {
-            setActiveTab('My Movies');
-            navigate('/browse');
+          onClick={() => setShowAddModal(true)}
+          style={{
+            padding: '10px 20px',
+            background: '#6366f1',
+            color: 'white',
+            border: 'none',
+            borderRadius: '5px',
+            cursor: 'pointer'
           }}
         >
-          My Movies
-        </button>
-        <button 
-          className={`tab ${activeTab === 'Discussions' ? 'active' : ''}`}
-          onClick={() => setActiveTab('Discussions')}
-        >
-          Discussions
-        </button>
-        <button 
-          className={`tab ${activeTab === 'Reminders' ? 'active' : ''}`}
-          onClick={() => setActiveTab('Reminders')}
-        >
-          Reminders
-          <span className="tab-badge">3</span>
-        </button>
-        <button 
-          className={`tab ${activeTab === 'Suggestions' ? 'active' : ''}`}
-          onClick={() => setActiveTab('Suggestions')}
-        >
-          Suggestions
+          + Add Reminder
         </button>
       </div>
 
-      {/* Main Content */}
-      <div className="reminders-content">
-        {/* Upcoming Releases Section */}
-        <div className="upcoming-section">
-          <div className="section-header">
-            <h2>Upcoming Releases</h2>
-            <p className="section-subtitle">Never miss a new episode or movie premiere</p>
-          </div>
-
-          {/* Empty Release Cards */}
-          <div className="release-cards">
-            <div className="release-card empty"></div>
-            <div className="release-card empty"></div>
-            <div className="release-card empty"></div>
+      {showAddModal && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: 'rgba(0,0,0,0.8)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 1000
+        }}>
+          <div style={{background: '#1a1a1a', padding: '30px', borderRadius: '10px', width: '90%', maxWidth: '500px'}}>
+            <h3>Search for a Movie</h3>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyUp={searchMovies}
+              placeholder="Type to search..."
+              style={{
+                width: '100%',
+                padding: '10px',
+                marginBottom: '10px',
+                background: '#333',
+                color: 'white',
+                border: '1px solid #555',
+                borderRadius: '5px'
+              }}
+            />
+            {searchResults.length > 0 && (
+              <div style={{maxHeight: '300px', overflowY: 'auto', marginBottom: '20px'}}>
+                {searchResults.map(movie => (
+                  <div 
+                    key={movie.id}
+                    onClick={() => addReminder(movie)}
+                    style={{
+                      padding: '10px',
+                      background: '#333',
+                      marginBottom: '5px',
+                      borderRadius: '5px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {movie.title} ({movie.release_date?.split('-')[0]}) - {movie.release_date}
+                  </div>
+                ))}
+              </div>
+            )}
+            <button 
+              onClick={() => {
+                setShowAddModal(false);
+                setSearchResults([]);
+                setSearchQuery('');
+              }}
+              style={{
+                padding: '10px 20px',
+                background: '#555',
+                color: 'white',
+                border: 'none',
+                borderRadius: '5px',
+                cursor: 'pointer'
+              }}
+            >
+              Cancel
+            </button>
           </div>
         </div>
+      )}
 
-        {/* Call to Action */}
-        <div className="notification-cta">
-          <div className="cta-icon">🔔</div>
-          <h3>Want to get notified?</h3>
-          <p>Add movies to your watchlist to receive reminders</p>
-          <button className="manage-notifications-btn" onClick={handleManageNotifications}>
-            Manage notifications
-          </button>
+      <div style={{marginBottom: '40px'}}>
+        <h2>Your Reminders ({reminders.length})</h2>
+        {reminders.length === 0 ? (
+          <p style={{color: '#999', padding: '20px'}}>No active reminders</p>
+        ) : (
+          <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '20px'}}>
+            {reminders.map(reminder => (
+              <div key={reminder._id} style={{background: '#1a1a1a', borderRadius: '10px', overflow: 'hidden'}}>
+                <img 
+                  src={getImageUrl(reminder.posterPath, 'medium')}
+                  alt={reminder.title}
+                  style={{width: '100%', height: '300px', objectFit: 'cover'}}
+                />
+                <div style={{padding: '10px'}}>
+                  <h3 style={{fontSize: '14px', margin: '0 0 5px 0'}}>{reminder.title}</h3>
+                  <p style={{fontSize: '12px', color: '#999', margin: '5px 0'}}>
+                    Release: {new Date(reminder.releaseDate).toLocaleDateString()}
+                  </p>
+                  <p style={{fontSize: '12px', color: '#6366f1', margin: '5px 0'}}>
+                    Reminder: {new Date(reminder.reminderDate).toLocaleDateString()}
+                  </p>
+                  <button 
+                    onClick={() => deleteReminder(reminder._id)}
+                    style={{
+                      width: '100%',
+                      marginTop: '10px',
+                      padding: '8px',
+                      background: '#dc2626',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: '5px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div>
+        <h2>Upcoming Releases</h2>
+        <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '15px'}}>
+          {upcoming.map(movie => (
+            <div key={movie.id} style={{background: '#1a1a1a', borderRadius: '10px', overflow: 'hidden'}}>
+              <img 
+                src={getImageUrl(movie.poster_path, 'medium')}
+                alt={movie.title}
+                style={{width: '100%', height: '225px', objectFit: 'cover'}}
+              />
+              <div style={{padding: '8px'}}>
+                <h4 style={{fontSize: '12px', margin: '0 0 5px 0'}}>{movie.title}</h4>
+                <p style={{fontSize: '11px', color: '#999'}}>{movie.release_date}</p>
+                <button 
+                  onClick={() => addReminder(movie)}
+                  style={{
+                    width: '100%',
+                    marginTop: '5px',
+                    padding: '5px',
+                    fontSize: '11px',
+                    background: '#6366f1',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '3px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Set Reminder
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>

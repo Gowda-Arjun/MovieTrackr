@@ -1,19 +1,30 @@
 import "./Signup.css";
 import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
+import { useAuth } from "../hooks/useAuth";
 
 export default function Signup() {
   const navigate = useNavigate();
-  const [name, setName] = useState("");
+  const { register, error, clearError } = useAuth();
+  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [localError, setLocalError] = useState("");
 
-  const handleSignup = (e) => {
+  const handleSignup = async (e) => {
     e.preventDefault();
+    setLoading(true);
+    setLocalError("");
+    clearError();
 
-    // TODO: Replace with real signup logic later
-    if (name && email && password) {
-      navigate("/browse"); // redirect to browse page
+    try {
+      await register({ username, email, password });
+      navigate("/browse");
+    } catch (err) {
+      setLocalError(err.message || "Signup failed. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -27,13 +38,20 @@ export default function Signup() {
         </div>
 
         <form className="auth-form" onSubmit={handleSignup}>
+          {(localError || error) && (
+            <div style={{padding: '10px', background: '#fee', color: '#c00', borderRadius: '5px', marginBottom: '15px'}}>
+              {localError || error}
+            </div>
+          )}
+
           <div className="input-group">
             <input
               type="text"
-              placeholder="Full Name"
+              placeholder="Username"
               required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              disabled={loading}
             />
           </div>
 
@@ -44,20 +62,25 @@ export default function Signup() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              disabled={loading}
             />
           </div>
 
           <div className="input-group">
             <input
               type="password"
-              placeholder="Password"
+              placeholder="Password (min 6 characters)"
               required
+              minLength="6"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              disabled={loading}
             />
           </div>
 
-          <button type="submit" className="auth-btn">Signup</button>
+          <button type="submit" className="auth-btn" disabled={loading}>
+            {loading ? 'Creating account...' : 'Signup'}
+          </button>
         </form>
 
         <p className="auth-switch">
