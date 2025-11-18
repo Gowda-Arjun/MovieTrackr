@@ -1,6 +1,7 @@
 import Navbar from "../components/Navbar";
 import MovieCard from "../components/MovieCard";
 import "./Browse.css";
+import { Link } from "react-router-dom";
 
 export default function Browse() {
   return (
@@ -18,7 +19,9 @@ export default function Browse() {
         {/* Tabs */}
         <div className="tabs">
           <button className="tab active">My Movies</button>
-          <button className="tab">Discussions</button>
+          <Link to="/discussion" className="tab" style={{ textDecoration: "none" }}>
+            Discussions
+          </Link>
           <button className="tab">Reminders</button>
           <button className="tab">Suggestions</button>
         </div>
@@ -40,47 +43,39 @@ export default function Browse() {
           </div>
         </div>
 
-        {/* Section: Currently Watching */}
-        <div className="section">
-          <div className="section-header">
-            <h2>Currently Watching <span>4</span></h2>
-          </div>
+        {/* 🎬 Horizontal Scroll Sections */}
+        <Section title="Currently Watching (4)">
+          <MovieCard />
+          <MovieCard />
+          <MovieCard />
+          <MovieCard />
+        </Section>
 
-          <div className="card-row">
-            <MovieCard />
-            <MovieCard />
-            <MovieCard />
-            <MovieCard />
-          </div>
-        </div>
+        <Section title="Completed (3)">
+          <MovieCard />
+          <MovieCard />
+          <MovieCard />
+        </Section>
 
-        {/* Section: Completed */}
-        <div className="section">
-          <div className="section-header">
-            <h2>Completed <span>3</span></h2>
-          </div>
-
-          <div className="card-row">
-            <MovieCard />
-            <MovieCard />
-            <MovieCard />
-          </div>
-        </div>
-
-        {/* Section: Plan to Watch */}
-        <div className="section">
-          <div className="section-header">
-            <h2>Plan to Watch <span>3</span></h2>
-          </div>
-
-          <div className="card-row">
-            <MovieCard />
-            <MovieCard />
-            <MovieCard />
-          </div>
-        </div>
+        <Section title="Plan to Watch (3)">
+          <MovieCard />
+          <MovieCard />
+          <MovieCard />
+        </Section>
 
       </div>
     </>
+  );
+}
+
+/* 🟣 Reusable Section Component */
+function Section({ title, children }) {
+  return (
+    <div className="section">
+      <h2 className="section-title">{title}</h2>
+      <div className="cards-container">
+        {children}
+      </div>
+    </div>
   );
 }

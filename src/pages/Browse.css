@@ -99,3 +99,24 @@ select {
   font-size: 20px;
   display: flex;
   align-items:
+}
+.start-discussion-btn {
+  background-color: #6c63ff;
+  color: white;
+  padding: 10px 18px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+  transition: 0.2s;
+}
+
+.start-discussion-btn:hover {
+  background-color: #554ee6;
+}
+.section-title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin: 25px 0 12px;
+}
+

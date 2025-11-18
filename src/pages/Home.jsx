@@ -16,6 +16,7 @@ export default function Home() {
           <div className="home-buttons">
             <a href="/browse" className="btn-primary">Start Browsing</a>
             <a href="/login" className="btn-secondary">Login</a>
+            
           </div>
         </div>
       </div>

@@ -42,18 +42,22 @@
   gap: 14px;
 }
 
+/* ==================== ICON BUTTON FIX ==================== */
 .icon-btn {
   background: #1c1530;
   border: 1px solid #332b4e;
-  padding: 8px 16px;
+  padding: 8px 20px;      /* more horizontal padding */
+  min-width: 100px;       /* ensures enough width for text + icon */
   border-radius: 10px;
   color: white;
   font-size: 0.9rem;
-  display: flex;
+  display: inline-flex;   /* proper horizontal alignment */
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 8px;               /* space between icon and text */
   position: relative;
   cursor: pointer;
+  white-space: nowrap;    /* prevents text wrapping */
   transition: 0.2s;
 }
 
