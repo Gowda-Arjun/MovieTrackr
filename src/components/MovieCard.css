@@ -1,0 +1,17 @@
+.movie-card {
+  width: 180px;
+  background: #1A1735;
+  border: 1px solid #2A254F;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.poster {
+  height: 250px;
+  background-size: cover;
+  background-position: center;
+}
+
+.card-bottom {
+  height: 60px;
+}
