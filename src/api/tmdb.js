@@ -1,5 +1,3 @@
-<<<<<<< Updated upstream
-=======
 const OMDB_API_KEY = '6bdacf8a';
 const OMDB_BASE_URL = 'http://www.omdbapi.com';
 
@@ -118,4 +116,3 @@ export const omdbAPI = {
 
 export const tmdbAPI = omdbAPI;
 export default omdbAPI;
->>>>>>> Stashed changes

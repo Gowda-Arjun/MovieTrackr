@@ -4,8 +4,6 @@ import "./Browse.css";
 import { Link } from "react-router-dom";
 
 export default function Browse() {
-<<<<<<< Updated upstream
-=======
   const { isAuthenticated } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [movies, setMovies] = useState([]);
@@ -67,7 +65,6 @@ export default function Browse() {
     return <div style={{padding: '50px', textAlign: 'center'}}>Loading movies...</div>;
   }
 
->>>>>>> Stashed changes
   return (
     <>
       <div className="browse-container">

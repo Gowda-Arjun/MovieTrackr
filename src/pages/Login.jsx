@@ -1,18 +1,29 @@
 import "./Login.css";
 import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
+import { useAuth } from "../hooks/useAuth";
 
 export default function Login() {
   const navigate = useNavigate();
+  const { login, error, clearError } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [localError, setLocalError] = useState("");
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
+    setLoading(true);
+    setLocalError("");
+    clearError();
 
-    // TODO: Replace with real authentication later
-    if (email && password) {
-      navigate("/browse");  // redirect to home page
+    try {
+      await login({ email, password });
+      navigate("/browse");
+    } catch (err) {
+      setLocalError(err.message || "Login failed. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -26,6 +37,12 @@ export default function Login() {
         </div>
 
         <form className="auth-form" onSubmit={handleLogin}>
+          {(localError || error) && (
+            <div style={{padding: '10px', background: '#fee', color: '#c00', borderRadius: '5px', marginBottom: '15px'}}>
+              {localError || error}
+            </div>
+          )}
+
           <div className="input-group">
             <input
               type="email"
@@ -33,6 +50,7 @@ export default function Login() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              disabled={loading}
             />
           </div>
 
@@ -43,10 +61,13 @@ export default function Login() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              disabled={loading}
             />
           </div>
 
-          <button type="submit" className="auth-btn">Login</button>
+          <button type="submit" className="auth-btn" disabled={loading}>
+            {loading ? 'Logging in...' : 'Login'}
+          </button>
         </form>
 
         <p className="auth-switch">
